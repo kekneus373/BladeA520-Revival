@@ -35,7 +35,7 @@
 - No autopilot: present a plan for multi-step work and wait for the owner's direction before proceeding.
 - Explain proposed destructive or device-changing actions before asking for approval; approval is not implied by a general task request.
 - Do not create commits, push branches, publish repositories, upload source, or expose device dumps without explicit permission.
-- `workspace/` stays a usual dir. Git repo initilized in kernels and in future clones.
+- `workspace/` is a dir containing Git repositories: `./BladeA520-Revival`, kernels and future clones.
 - Do not delete source trees, backups, build outputs, or caches as cleanup without checking with the owner first.
 - Prefer small, reviewable changes; report exact files changed, commands run, results, and remaining uncertainty.
 
@@ -43,7 +43,7 @@
 
 When a finding is **verified**:
 
-1.  Add the evidence and context to `docs/`.
-2.  Update this file if it changes the workflow and/or safety constraints.
+1.  Add the evidence and context to `worspace/BladeA520-Revival/docs/`.
+2.  Update `AGENTS.md` if it changes the workflow and/or safety constraints.
 3.  Keep unresolved questions explicitly unresolved.
 4.  Never replace a verified observation with an inference.
