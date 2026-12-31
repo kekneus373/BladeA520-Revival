@@ -32,43 +32,23 @@ Image (GSI) can be flashed or that an Android 11 build will boot.
 
 ## Device overview
 
-  -----------------------------------------------------------------------
-  Item                                Observed value
-  ----------------------------------- -----------------------------------
-  Marketing name                      ZTE Blade A520
-
-  Hardware/model code                 P637F10
-
-  Product/device property             `A520`
-
-  SoC                                 MediaTek MT6737M family (legacy BSP
-                                      naming also reports MT6735)
-
-  CPU                                 4 × ARM Cortex-A53
-
-  Current userspace ABI               `armeabi-v7a,armeabi` (32-bit)
-
-  GPU                                 ARM Mali family
-                                      (`ro.hardware.egl=mali`)
-
-  RAM                                 2 GB physical (observed `MemTotal`
-                                      about 1,989,576 kB)
-
-  Internal storage                    16 GB eMMC nominal
-
-  Kernel                              Linux 3.18.35, ARMv7 build
-
-  Current Android                     7.1.2
-
-  Stock base fingerprint              Android 7.0 / `NRD90M`
-
-  Treble property                     `ro.treble.enabled=false`
-
-  Security patch on current build     `2018-06-05`
-
-  Baseband                            MediaTek `MOLY.LR9...` family,
-                                      2017-era
-  -----------------------------------------------------------------------
+ | Item | Observed value |
+|---|---|
+| Marketing name | ZTE Blade A520 |
+| Hardware/model code | P637F10 |
+| Product/device property | `A520` |
+| SoC | MediaTek MT6737M family (legacy BSP naming also reports MT6735) |
+| CPU | 4 × ARM Cortex-A53 |
+| Current userspace ABI | `armeabi-v7a,armeabi` (32-bit) |
+| GPU | ARM Mali family (`ro.hardware.egl=mali`) |
+| RAM | 2 GB physical (observed `MemTotal` about 1,989,576 kB) |
+| Internal storage | 16 GB eMMC nominal |
+| Kernel | Linux 3.18.35, ARMv7 build |
+| Current Android | 7.1.2 |
+| Stock base fingerprint | Android 7.0 / `NRD90M` |
+| Treble property | `ro.treble.enabled=false` |
+| Security patch on current build | `2018-06-05` |
+| Baseband | MediaTek `MOLY.LR9...` family, 2017-era |
 
 The Cortex-A53 CPU core supports AArch64 architecturally, but the
 currently observed boot chain, kernel, vendor libraries, and userspace
@@ -128,25 +108,21 @@ serial-bearing boot arguments into public logs or documentation.
 -   Root: Magisk / full root shell available.
 -   Working custom ROM: unofficial Resurrection Remix 5.8.5, Android
     7.1.2.
--   Host machine: NixOS laptop.
--   Device connection: ADB.
--   A full stock TWRP backup exists.
--   The stock firmware archive and RR ZIP are currently stored on
-    another computer, not available on the laptop during the initial
-    reconnaissance session.
+-   Host machine: NixOS i5-5300U laptop.
+-   Remote build station: Arch + Ubuntu 22.04 in Docker
+    (i5-4670, 8 GB RAM, 750 GB HDD)
+-   Device connection: USB ADB on host + ADB-over-Wi-Fi on remote.
+-   A full stock TWRP backup, The stock firmware archive and RR ZIP
+    are in place
+-   VS Code with Claude extenions
 
 ### Firmware leads
 
--   Stock firmware information/download page:
-    <https://firmwarefile.com/zte-blade-a520/>
+-   [Stock firmware information/download page](https://firmwarefile.com/zte-blade-a520/)
 -   Reported package filename:
     `ZTE_Blade_A520_MT6737M_V1.0.0B12_03082017.zip`
--   RR package: `RR-N-v5.8.5-20180623-A520-Unofficial.zip` (previously
-    located via 4PDA; access may be Cloudflare-gated).
-
-Verify downloaded files, provenance, checksums where available, and
-exact device compatibility before using them. A firmware package for a
-similarly named device is not automatically compatible.
+-   RR package: `RR-N-v5.8.5-20180623-A520-Unofficial.zip`,
+    `RR-N-v5.8.5-20181214-ZTE-Blade-A520.zip`
 
 ## Device Tree reconnaissance
 
@@ -157,112 +133,53 @@ The live Device Tree filesystem is available on the rooted phone at:
 Observed facts:
 
 -   `/sys/firmware/fdt` was not present.
--   `/sys/firmware/devicetree/base` was present.
--   Initial directory inspection showed entries including `cpus/`,
-    `memory@00000000/`, `reserved-memory/`, `soc/`, `bus/`, and MediaTek
-    peripheral nodes.
--   `cpus/` contained `cpu@000` through `cpu@003`.
--   The tree included MediaTek peripheral descriptions such as GPIO,
-    connectivity, audio, display, ISP, storage, and sensor-related
-    nodes.
+-   A full live device tree was extracted from the phone:
 
-### Incomplete archive: current unresolved issue
+    - 2,334 files, 481 directories; decompiled DTS is about 3,297 lines.
+    - Four Cortex-A53 CPU nodes.
+    - Memory map describes approximately 2,035 MiB.
+    - MediaTek display pipeline includes MTKFB, DSI, DISPSYS,
+      DISP_OVL, DISP_RDMA and related nodes.
+    - Generic "lcm" node exists, but the exact panel/LCM driver
+      has not yet been identified.
+    - Touch configuration:
+      resolution 720x1280,
+      compatible "mediatek,mt6735-touch",
+      maximum five touch points,
+      three touch keys.
+    - I2C bus 1 has:
+      cap_touch at address 0x38,
+      i2c_lcd_bias at address 0x3e.
+    - The exact touchscreen IC and LCD panel are still unknown.
+    - DTS contains several alternative sensor entries; do not assume
+      every listed sensor is physically present.
+    - Reserved memory includes ATF, pstore, RAM console, modem and
+      connectivity allocations. Preserve these contracts when adapting
+      the device tree.
 
-An initial archive was created with:
+## IMPORTANT SOURCE REPOSITORIES
 
-``` sh
-adb exec-out su -c 'toybox tar -C /sys/firmware/devicetree -cf - base' > a520-device-tree.tar
-```
+**1. Original ZTE P637F10 kernel source:**
 
-It extracted into a directory containing only 27 property files and a
-small subset of nodes under `base/bus/`. The resulting decompiled DTS
-was only 49 lines and contained eight bus nodes. It was **not a complete
-Device Tree dump**.
+https://github.com/mosya234/ALPS_8.1_V2.71_kernel-3.18_zte_P637F10
 
-The laptop-side extracted tree contained:
+This is the buildable TWRP Oreo kernel source crafted by a 4PDA developer
+Toshodan. Whether it can run an actual ROM is unknown (the guy vanished).
 
-``` text
-a520-dt/base/
-└── bus/
-    ├── audio@11220000/
-    ├── default/
-    ├── DEVAPC_AO@10007000/
-    ├── DISP_COLOR@0x1400C000/
-    ├── gps/
-    ├── ISP_SYSR@0x15000000/
-    ├── mt_soc_voip_bt_out@11220000/
-    └── SLEEP@0x10006000/
-```
+**2. Leagoo M8 Pro sibling kernel:**
 
-A later proposed diagnostic procedure has **not yet been reported as
-completed**:
+https://github.com/Programier/android_kernel_3.18.119_leagoo_m8_pro
 
-1.  Count files and list directories directly on the phone.
-2.  Create a verbose archive on-device under `/data/local/tmp/`.
-3.  List the archive on-device.
-4.  Pull it with `adb pull`.
-5.  List and extract it on NixOS.
-6.  Compare entry counts and directory trees.
+The Leagoo M8 Pro is a close MediaTek platform sibling, but has
+some different physical components. A developer called Programier
+reportedly built a working 64-bit Android Pie port for it, which
+was said to run smoothly. Investigate this project carefully:
+it may provide useful ARM64 kernel, platform, and device-porting
+changes, but do not blindly copy its board configuration.
 
-Suggested commands:
+See the [Leagoo M8 Pro](#interesting-lead-leagoo-m8-pro) section below.
 
-``` sh
-adb shell su -c 'ls -la /sys/firmware/devicetree/base'
-adb shell su -c 'toybox find /sys/firmware/devicetree/base -type d'
-adb shell su -c 'toybox find /sys/firmware/devicetree/base -type f | wc -l'
-```
-
-Then archive locally on the phone:
-
-``` sh
-adb shell su -c 'toybox tar -cvf /data/local/tmp/a520-device-tree.tar -C /sys/firmware/devicetree/base .'
-adb shell su -c 'toybox tar -tf /data/local/tmp/a520-device-tree.tar | head -100'
-adb shell su -c 'ls -lh /data/local/tmp/a520-device-tree.tar'
-```
-
-Pull and inspect on the laptop:
-
-``` sh
-adb pull /data/local/tmp/a520-device-tree.tar .
-tar -tvf a520-device-tree.tar | head -100
-tar -tf a520-device-tree.tar | wc -l
-mkdir -p a520-dt-new
-tar -xf a520-device-tree.tar -C a520-dt-new
-find a520-dt-new -type f | wc -l
-find a520-dt-new -maxdepth 2 -type d | sort | head -100
-```
-
-If the extracted tree is complete, decompile it:
-
-``` sh
-dtc -I fs -O dts -o a520-live.dts a520-dt-new/.
-```
-
-On NixOS, install/run the Device Tree Compiler with an appropriate Nix
-package environment, for example:
-
-``` sh
-nix-shell -p dtc
-```
-
-Warnings from `dtc` about missing cells, phandles, or incomplete runtime
-properties may occur. Review them rather than assuming every warning is
-fatal.
-
-**Diagnostic interpretation:**
-
--   If the phone-side `find` sees only a few files, investigate source
-    path and Device Tree filesystem visibility.
--   If phone-side `find` sees many files but the on-device tar listing
-    is short, investigate Toybox tar traversal/behavior.
--   If on-device tar lists all entries but the laptop copy does not,
-    investigate transfer/archive integrity.
--   Do not proceed to hardware conclusions from the 49-line partial DTS.
-
-Before sharing a complete DTS, inspect `/chosen` and redact
-`androidboot.serialno=` or other unique identifiers.
-
-## Known technical risks and open questions
+## Known technical gotchas
 
 1.  **Kernel age:** Linux 3.18.35 is substantially older than kernels
     commonly used by modern Android releases. Compatibility work may be
@@ -276,8 +193,7 @@ Before sharing a complete DTS, inspect `/chosen` and redact
     capability does not establish a working 64-bit boot chain or vendor
     stack.
 5.  **Memory/performance:** 2 GB RAM is more workable than 1 GB, but
-    modern Android may still be constrained by memory and storage
-    bandwidth.
+    modern Android may still be constrained by bandwidth.
 6.  **Source availability:** Availability and licensing of the exact
     kernel source, device tree, and vendor components have not yet been
     established.
@@ -287,27 +203,67 @@ Before sharing a complete DTS, inspect `/chosen` and redact
     camera, audio, sensors, display, charging, suspend, and power
     management all need individual validation.
 
-## Proposed investigation roadmap
+## Interesting lead: Leagoo M8 Pro
 
-1.  Finish and verify a complete live Device Tree export.
-2.  Preserve and inventory the stock TWRP backup and exact stock
-    firmware package.
-3.  Extract and inspect the stock boot image, recovery image, ramdisk,
+**1. Initial Finding: Potential Hardware Platform Connection**
+The ZTE Blade A520 and Leagoo M8 Pro may share a motherboard or closely related hardware platform, which could enable reuse of Leagoo device tree, kernel configuration, and vendor research rather than starting from scratch.
+
+**2. Critical Distinction: Bluetooth Name is Not Proof**
+A Bluetooth device name of "M8 pro" is a clue, not confirmation of shared hardware. Bluetooth names are configurable software properties, and a ROM port can retain the original device's Bluetooth name even after being adapted to another phone.
+
+**3. Leagoo M8 Pro / F5C Specifications**
+- Platform: MT6737M
+- FreemeOS Android 6.0
+- Internal project: droi6737t
+- Firmware identifier: F5C62WE1
+- Source: Community firmware archive information (gsmforum.ru)
+
+**4. Different Project Identifiers Indicate Different BSP Configurations**
+Both devices are in the same MediaTek platform family, but the different project identifiers (zte6737m vs. droi6737t) suggest different device-specific BSP configurations, even if they share lower-level MediaTek components.
+
+**5. Three Levels of Hardware Relationship**
+- **Same SoC** (MT6737M): Confirmed for both devices
+- **Shared board design** (same PCB or closely related hardware): Unconfirmed
+- **Same device with different branding** (Leagoo M8 Pro is essentially the A520): Not established
+
+**6. What Sharing a SoC Does NOT Guarantee**
+Even with the same SoC, devices may differ in display panel, touch controller, camera sensors, modem configuration, memory layout, or bootloader.
+
+**7. Evidence of ROM Community Connection**
+The Leagoo M8 Pro firmware discussion lists Resurrection Remix 5.8.5 among its custom ROMs, making the relationship between ROM communities worth investigating. Potential reuse includes:
+
+- MediaTek common kernel components
+- Some MT6737M hardware configuration
+- Shared proprietary libraries (if interfaces and hardware dependencies match)
+- Existing Android 7.x porting knowledge
+
+**8. What NOT to Do Blindly**
+Do not transplant the entire device tree or boot image without verification.
+
+**9. Key Research Question**
+Is the A520's RR 5.8.5 build actually derived from the Leagoo M8 Pro's RR 5.8.5 build? If established, this would provide a much better starting point for tracing the existing port and understanding which hardware differences were already handled.
+
+**Overall Assessment:** This is a promising lead—potentially a very useful one—but not a guaranteed shortcut. Further investigation is needed to confirm the actual relationship between these devices.
+
+## Proposed investigation roadmap (follow or not depends on situation)
+
+1.  Extract and inspect the stock boot image, recovery image, ramdisk,
     and DTB.
-4.  Identify the exact kernel source/BSP and applicable license
+2.  Identify the exact kernel source/BSP and applicable license
     obligations.
-5.  Extract and inventory proprietary blobs from the stock
+3.  Extract and inventory proprietary blobs from the stock
     firmware/backup without publishing device-specific secrets.
-6.  Map the existing Android 7.x device configuration, init scripts,
+4.  Map the existing Android 7.x device configuration, init scripts,
     fstab, SELinux policy, HALs, and proprietary dependencies.
-7.  Decide whether a legacy device-specific Android build or a
+5.  Decide whether a legacy device-specific Android build or a
     Treble-conversion experiment is technically justified.
-8.  Only after a reproducible build strategy exists, attempt a minimal
+6.  Only after a reproducible build strategy exists, attempt a minimal
     bootable image.
-9.  Bring up hardware incrementally and maintain a tested compatibility
+7.  Bring up hardware incrementally and maintain a tested compatibility
     matrix.
-10. Document reproducible build steps, known failures, recovery
+8.  Fully document reproducible build steps, known failures, recovery
     procedures, and licensing.
+9.  GitHub release after full human test.
 
 ## Safety and backup rules
 
@@ -330,4 +286,4 @@ Before sharing a complete DTS, inspect `/chosen` and redact
 This document consolidates observations reported during initial
 reconnaissance. It is not a substitute for fresh command output from the
 device. Re-check measurements and partition mappings before acting, and
-update this README when new evidence supersedes an observation.
+**update this README** when new evidence supersedes an observation.
