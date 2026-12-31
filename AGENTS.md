@@ -1,5 +1,7 @@
 # ZTE Blade A520 (P637F10) project instructions
 
+## Goal and working style
+
 - Target device: ZTE Blade A520, exact model P637F10; verify board-specific assumptions.
 - Goal: investigate and develop a device-specific Android 11+ port; assess ARM32, ARM64 and Treble separately.
 - Primary kernel reference: https://github.com/mosya234/ALPS_8.1_V2.71_kernel-3.18_zte_P637F10
@@ -33,5 +35,15 @@
 - No autopilot: present a plan for multi-step work and wait for the owner's direction before proceeding.
 - Explain proposed destructive or device-changing actions before asking for approval; approval is not implied by a general task request.
 - Do not create commits, push branches, publish repositories, upload source, or expose device dumps without explicit permission.
+- `workspace/` stays a usual dir. Git repo initilized in kernels and in future clones.
 - Do not delete source trees, backups, build outputs, or caches as cleanup without checking with the owner first.
 - Prefer small, reviewable changes; report exact files changed, commands run, results, and remaining uncertainty.
+
+## Updating project documentation
+
+When a finding is **verified**:
+
+1.  Add the evidence and context to `docs/`.
+2.  Update this file if it changes the workflow and/or safety constraints.
+3.  Keep unresolved questions explicitly unresolved.
+4.  Never replace a verified observation with an inference.
