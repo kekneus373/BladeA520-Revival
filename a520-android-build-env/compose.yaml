@@ -1,0 +1,33 @@
+services:
+  android-build:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        USER_ID: ${LOCAL_UID:-1000}
+        GROUP_ID: ${LOCAL_GID:-1000}
+    image: a520-android-builder:ubuntu22.04
+    container_name: a520-android-builder
+    init: true
+    stdin_open: true
+    tty: true
+    working_dir: /workspace
+    command: ["sleep", "infinity"]
+    environment:
+      HOME: /home/builder
+      USER: builder
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+      CCACHE_DIR: /workspace/.ccache
+      USE_CCACHE: "1"
+    volumes:
+      - type: bind
+        source: ${ANDROID_WORKSPACE:-/mnt/your-1tb-drive/android-workspace}
+        target: /workspace
+        bind:
+          create_host_path: false
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
+
