@@ -1,7 +1,8 @@
 # P637F10 Android 11+ feasibility report
 
-Date: 2027-01-01. Method: source and firmware analysis, plus read-only,
-non-root ADB queries. Nothing was built, flashed or changed on the phone.
+Date: 2027-01-01. Method: source and firmware analysis, plus read-only ADB
+queries (root only to read `lk`, `tee1` and `tee2`). Nothing was built, flashed
+or changed on the phone.
 
 Labels: **[V]** verified from files or the device, **[I]** inference,
 **[U]** unknown.
@@ -10,8 +11,8 @@ Labels: **[V]** verified from files or the device, **[I]** inference,
 
 1. Android 11 on a 32-bit userspace is the realistic target. Expect a long
    HAL/blob effort; the kernel is not the only obstacle.
-2. The stock bootloader files contain a complete 64-bit kernel boot path. A
-   64-bit kernel is plausible but has not been booted on this phone.
+2. The bootloader and TEE installed on the phone contain a 64-bit kernel boot
+   path. A 64-bit kernel is plausible but has not been booted on this phone.
 3. 64-bit userspace is not currently practical: stock has no 64-bit blobs.
 4. Android 12+ is not realistic on 3.18 (no cgroup eBPF). It would need the
    4.9 kernel, which supports MT6735M only as ARM32 in the available tree.
@@ -29,6 +30,7 @@ Labels: **[V]** verified from files or the device, **[I]** inference,
 ### ZTE official source
 
 - URL: `http://download.ztedevices.com/device/global/support/opensource/2/20170323_02/ZTE_BLADE_A520_kernel.tar.gz`
+- Archived locally at `/workspace/STOCK/zte-opensource-3.18.35/` (not in Git).
 - SHA-256 as downloaded: `66ae16dae7cde959083956466fe595b65ee56de66dc41cdc63fd8eaf1db7a9a1`.
   It is gzipped twice.
 - [V] All 954 source paths embedded in the stock kernel binary exist in this
@@ -74,12 +76,30 @@ Corrections to earlier notes: `boot` and `recovery` are 16 MiB each, not 8.
   19 bits clear. The stock address `0x40008000` fails; `0x40080000` passes.
 - A limit of `0x1c00000` (28 MiB) is passed to the kernel decompressor.
 
-[U] Whether the phone's installed LK and TEE match these files. The TWRP
-backup's boot image is from a later build (2017-10-20).
+### Installed bootloader compared with B12
+
+[V] The phone's LK and TEE are a later build than B12: both are stamped
+2017-10-20, the same date as the kernel in the TWRP backup.
+
+| Partition | SHA-256 of the whole partition |
+|---|---|
+| `lk` | `66a051d3ef1ba97a995efdd27bf470848f3101f506a86313ed2950001a95df76` |
+| `tee1`, `tee2` (identical) | `fa47710dc134c6c7b5ef53e28ba54302b0e7ebd016338613dc16af26f152d8b4` |
+
+- [V] TEE: the 64,512-byte ATF image differs from B12 only in the build
+  timestamp and one block of about 256 bytes near the start, probably a
+  signature or hash [I]. The 64-bit kernel path is present.
+- [V] LK: 84 bytes smaller than B12. In the boot code (`0x1a100`-`0x1b200`) the
+  `bootopt` parser, 64-bit branch, 19-bit alignment test and 28 MiB limit are
+  all present at the same offsets. The differences there look like relocated
+  branch targets and literals [I]. The rest of LK was not compared in detail.
+- [U] Whether this path works: no 64-bit kernel has been booted on the phone.
+- The installed firmware is newer than the B12 package, so B12 is not an exact
+  restore image for this phone's `lk` or `tee1/2`.
 
 | Layer | Status |
 |---|---|
-| CPU, ATF, LK | support present in firmware files [V]; untested |
+| CPU, ATF, LK | support present in the installed firmware [V]; untested |
 | Platform kernel | `ARCH_MT6735M` exists for ARM64 in all three 3.18 trees [V] |
 | P637F10 ARM64 board files | none; must be written [V] |
 | 64-bit vendor blobs | none in stock: zero `lib64` entries [V] |
@@ -109,6 +129,8 @@ proof that ZTE ran 64-bit.
   framework, so it needs porting to `sensors-1.0`.
 - [V] Its configured Mali driver is r18p0; the stock blob is r12p1. These
   generally have to match [I].
+- [V] The TWRP config leaves the flash LED driver off
+  (`CONFIG_LEDS_LM3642 is not set`).
 - [V] The TWRP build enables `ANDROID_BINDER_IPC_32BIT`. Its Kconfig help says
   this breaks newer userspace, so disable it for a modern ROM.
 - [V] It has booted as a recovery. Modem, camera, audio, Wi-Fi and suspend
@@ -141,7 +163,8 @@ are [U].
 
 Each stage needs the owner's go-ahead. Flashing needs separate approval.
 
-1. **Preserve and verify.** Archive ZTE's tarball. Hash the phone's `lk` and
+1. **Preserve and verify. Done 2027-01-01**, except the identity-partition
+   backup below. Archive ZTE's tarball. Hash the phone's `lk` and
    `tee1` against B12 (read-only, needs root).
    *Pass:* hashes match, or the differing images are analysed.
 2. **Rebuild 3.18.35 ARM32.** GCC 4.8/4.9 `arm-eabi`,
@@ -169,6 +192,7 @@ Each stage needs the owner's go-ahead. Flashing needs separate approval.
 ### Recovery requirements before any flash
 
 - Known-good `boot` and `recovery` images with checksums, and a tested restore.
-- The current backup folder holds only `boot` and `system`. Confirm that
-  `nvram`, `nvdata`, `protect1/2` and `proinfo` are backed up privately.
+- **Open:** there is no backup of `nvram`, `nvdata`, `protect1/2` or `proinfo`;
+  the TWRP used does not expose them. They can be read with root under Android.
+  They hold the IMEI and calibration data: keep copies private, never in Git.
 - Never write `preloader`, `lk`, `tee1/2` or identity partitions.
