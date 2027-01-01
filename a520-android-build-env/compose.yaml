@@ -26,6 +26,7 @@ services:
         target: /workspace
         bind:
           create_host_path: false
+      - ${ANDROID_SSH_DIR}:/home/builder/.ssh
     ulimits:
       nofile:
         soft: 65535
