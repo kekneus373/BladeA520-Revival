@@ -22,7 +22,7 @@ services:
       USE_CCACHE: "1"
     volumes:
       - type: bind
-        source: ${ANDROID_WORKSPACE:-/mnt/your-1tb-drive/android-workspace}
+        source: ${ANDROID_WORKSPACE}
         target: /workspace
         bind:
           create_host_path: false

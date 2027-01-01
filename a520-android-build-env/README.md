@@ -31,6 +31,7 @@ outputs, and ccache stored there survive container recreation.
 
 ```bash
 id
+sudo id         # shouldn't ask for password
 java -version
 repo version
 ccache -s

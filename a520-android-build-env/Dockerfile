@@ -53,6 +53,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     repo \
     rsync \
     squashfs-tools \
+    sudo \
     unzip \
     wget \
     x11proto-core-dev \
@@ -69,6 +70,10 @@ RUN groupadd --gid "${GROUP_ID}" builder \
        --create-home --shell /bin/bash builder \
     && mkdir -p /workspace \
     && chown builder:builder /workspace
+
+RUN usermod -aG sudo builder \
+    && echo 'builder ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/builder \
+    && chmod 0440 /etc/sudoers.d/builder
 
 USER builder
 WORKDIR /workspace
