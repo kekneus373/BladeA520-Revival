@@ -163,8 +163,7 @@ are [U].
 
 Each stage needs the owner's go-ahead. Flashing needs separate approval.
 
-1. **Preserve and verify. Done 2027-01-01**, except the identity-partition
-   backup below. Archive ZTE's tarball. Hash the phone's `lk` and
+1. **Preserve and verify. Done 2027-01-01.** Archive ZTE's tarball. Hash the phone's `lk` and
    `tee1` against B12 (read-only, needs root).
    *Pass:* hashes match, or the differing images are analysed.
 2. **Rebuild 3.18.35 ARM32.** GCC 4.8/4.9 `arm-eabi`,
@@ -192,7 +191,10 @@ Each stage needs the owner's go-ahead. Flashing needs separate approval.
 ### Recovery requirements before any flash
 
 - Known-good `boot` and `recovery` images with checksums, and a tested restore.
-- **Open:** there is no backup of `nvram`, `nvdata`, `protect1/2` or `proinfo`;
-  the TWRP used does not expose them. They can be read with root under Android.
-  They hold the IMEI and calibration data: keep copies private, never in Git.
+- [V] `nvram`, `nvdata`, `protect1/2` and `proinfo` were read with root under
+  Android on 2027-01-01 (the TWRP used does not expose them), plus `lk` and
+  `tee1`. Each copy matches the on-device hash. `nvdata` and `protect1/2` were
+  mounted at the time. Restoring them has not been tested.
+- These copies hold the IMEI and calibration data: keep them private, never in
+  Git, with a second copy off the build machine.
 - Never write `preloader`, `lk`, `tee1/2` or identity partitions.
