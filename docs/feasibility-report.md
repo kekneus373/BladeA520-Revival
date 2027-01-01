@@ -1,8 +1,8 @@
 # P637F10 Android 11+ feasibility report
 
 Date: 2027-01-01. Method: source and firmware analysis, plus read-only ADB
-queries (root only to read `lk`, `tee1` and `tee2`). Nothing was built, flashed
-or changed on the phone.
+queries (root only to read `lk`, `tee1` and `tee2`). Nothing was flashed
+or changed on the phone. Updated the same day after the 3.18.35 rebuild.
 
 Labels: **[V]** verified from files or the device, **[I]** inference,
 **[U]** unknown.
@@ -36,9 +36,9 @@ Labels: **[V]** verified from files or the device, **[I]** inference,
 - [V] All 954 source paths embedded in the stock kernel binary exist in this
   tree, and it has the `zte6737m_35g_n` defconfig, DTS and DWS.
 - [I] It is the source line of the running kernel. It predates that binary by
-  about five months, so it may not be the exact revision. Not yet built; the
-  DTB comparison is also outstanding because `cust.dtsi` must be generated
-  from the DWS file.
+  about five months.
+- [V] It builds unmodified and closely matches stock, but is not the exact
+  revision. See [kernel-3.18.35-rebuild.md](kernel-3.18.35-rebuild.md).
 - [V] RR 5.8.5 (20181214) uses the unmodified stock kernel: its decompressed
   image is byte-identical to the one in the stock B12 firmware.
 
@@ -166,7 +166,7 @@ Each stage needs the owner's go-ahead. Flashing needs separate approval.
 1. **Preserve and verify. Done 2027-01-01.** Archive ZTE's tarball. Hash the phone's `lk` and
    `tee1` against B12 (read-only, needs root).
    *Pass:* hashes match, or the differing images are analysed.
-2. **Rebuild 3.18.35 ARM32.** GCC 4.8/4.9 `arm-eabi`,
+2. **Rebuild 3.18.35 ARM32. Done 2027-01-01**, not booted. GCC 4.8/4.9 `arm-eabi`,
    `zte6737m_35g_n_defconfig`.
    *Pass:* clean build; DTB and symbols compared with stock.
 3. **Make 3.18.79 ROM-ready.** Port N2DM, add Mali r12p1, check charger, touch
@@ -184,7 +184,7 @@ Each stage needs the owner's go-ahead. Flashing needs separate approval.
 
 ### Build prerequisites
 
-- ARM32 and AArch64 GCC 4.9 toolchains. Neither is in the container.
+- ARM32 GCC 4.8 is in `/workspace/toolchains`. AArch64 GCC 4.9 is not installed.
 - The build host has 4 cores and 8 GB RAM. That is fine for kernels, but a full
   Android 11 build will probably need 16 GB or more, or a rented builder.
 
