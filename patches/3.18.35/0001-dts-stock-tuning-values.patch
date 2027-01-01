@@ -1,0 +1,28 @@
+dts: use the stock (B12) battery-gauge and proximity tuning values
+
+Values read from the device tree in the phone's stock boot image.
+
+--- a/arch/arm/boot/dts/zte6737m_35g_n.dts
++++ b/arch/arm/boot/dts/zte6737m_35g_n.dts
+@@ -202,8 +202,8 @@
+ 		ps_threshold_high_def	= <250>;
+ 		ps_threshold_low_def	= <200>;
+ 		ps_power_on_max_ct	= <1000>;
+-		ps_3cm_delta			= <55>;
+-		ps_5cm_delta			= <33>;
++		ps_3cm_delta			= <85>;
++		ps_5cm_delta			= <50>;
+ 		is_batch_supported_ps	= <0>;
+ 		is_batch_supported_als	= <0>;
+ 		};
+--- a/arch/arm/boot/dts/mt6735m.dtsi
++++ b/arch/arm/boot/dts/mt6735m.dtsi
+@@ -790,7 +790,7 @@
+ 			ocv_board_compesate = <0 >;
+ 			r_fg_board_base = <1000 >;
+ 			r_fg_board_slope = <1000 >;
+-			car_tune_value = <96 >;
++			car_tune_value = <102 >;
+ 
+ 			/* HW Fuel gague  */
+ 			current_detect_r_fg = <10 >;	/* Unit: mA */

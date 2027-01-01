@@ -1,0 +1,29 @@
+android: binder: make the 32-bit protocol selectable
+
+It stays on by default on 32-bit kernels.
+
+--- a/drivers/staging/android/Kconfig
++++ b/drivers/staging/android/Kconfig
+@@ -20,17 +20,18 @@
+ 	  between said processes.
+ 
+ config ANDROID_BINDER_IPC_32BIT
+-	bool
++	bool "Use the old 32-bit Binder protocol (version 7)"
+ 	depends on !64BIT && ANDROID_BINDER_IPC
+ 	default y
+ 	---help---
+ 	  The Binder API has been changed to support both 32 and 64bit
+ 	  applications in a mixed environment.
+ 
+-	  Enable this to support an old 32-bit Android user-space (v4.4 and
+-	  earlier).
++	  Enable this for a 32-bit Android user-space built for protocol
++	  version 7, such as the stock Android 7 libraries of the ZTE A520.
+ 
+-	  Note that enabling this will break newer Android user-space.
++	  Disable it for an Android user-space that uses protocol version 8.
++	  The kernel can support only one of the two at a time.
+ 
+ config ANDROID_BINDER_DEVICES
+ 	string "Android Binder devices"

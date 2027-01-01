@@ -55,6 +55,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     squashfs-tools \
     sudo \
     unzip \
+    vim \
     wget \
     x11proto-core-dev \
     xsltproc \

@@ -1,0 +1,8 @@
+arm: configs: add the Android 11 fragment for the ZTE A520
+
+--- a/arch/arm/configs/zte6737m_35g_n_android11.cfg
++++ b/arch/arm/configs/zte6737m_35g_n_android11.cfg
+@@ -0,0 +1,3 @@
++# Use on top of zte6737m_35g_n_defconfig for an Android 11 user-space.
++# Binder protocol 8 (64-bit binder types, also on a 32-bit system).
++# CONFIG_ANDROID_BINDER_IPC_32BIT is not set
