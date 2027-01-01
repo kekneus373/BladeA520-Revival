@@ -1,0 +1,17 @@
+Restore ZTE's maximum flash level of 11. The tree allowed 16.
+
+diff --git a/drivers/misc/mediatek/flashlight/src/mt6735/constant_flashlight/leds_strobe.c b/drivers/misc/mediatek/flashlight/src/mt6735/constant_flashlight/leds_strobe.c
+index 1f33d6b8..1fe31169 100644
+--- a/drivers/misc/mediatek/flashlight/src/mt6735/constant_flashlight/leds_strobe.c
++++ b/drivers/misc/mediatek/flashlight/src/mt6735/constant_flashlight/leds_strobe.c
+@@ -271,8 +271,8 @@ int FL_Enable(void)
+ /* char bufR[2]; */
+ 	if (g_duty < 0)
+ 		g_duty = 0;
+-	else if (g_duty > 16)
+-		g_duty = 16;
++	else if (g_duty > 11)
++		g_duty = 11;
+ 	if (g_duty <= 2) {
+ 		int val;
+ 

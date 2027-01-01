@@ -8,7 +8,8 @@
 - Sibling reference only: https://github.com/Programier/android_kernel_3.18.119_leagoo_m8_pro
 - The Leagoo M8 Pro is related MediaTek hardware, not an identical board; never transplant drivers or DTS blindly.
 - Current working RR 5.8.5 / Android 7.1.2 reports Linux 3.18.35.
-- Per the owner, that 3.18.35 kernel is ZTE-derived, was used in RR without modifications, and its source is lost.
+- Verified: RR's 3.18.35 kernel is ZTE's unmodified stock kernel (B12, built 2017-08-03).
+- ZTE's published 3.18.35 source (March 2017) is archived in `/workspace/STOCK/zte-opensource-3.18.35/`. It builds and closely matches stock, but is not the exact revision; the rebuild has not been booted. See `docs/kernel-3.18.35-rebuild.md` in BladeA520-Revival.
 - Linux 3.18.79-o1 is Toshofan's experimental TWRP kernel, not established stock-kernel source.
 - The TWRP kernel described as Oreo/Omni-derived is a separate recovery kernel; do not conflate these kernels.
 - Device facts: MT6737M/MT6737, four Cortex-A53 cores, 2 GB RAM, 16 GB eMMC, 720x1280 display.

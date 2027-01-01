@@ -74,8 +74,8 @@ Observed block-device aliases under:
 
   Partition    Block device   Approximate size / note
   ------------ -------------- ---------------------------------------------
-  `boot`       `mmcblk0p7`    8 MB
-  `recovery`   `mmcblk0p8`    8 MB
+  `boot`       `mmcblk0p7`    16 MiB
+  `recovery`   `mmcblk0p8`    16 MiB
   `lk`         `mmcblk0p5`    MediaTek Little Kernel bootloader partition
   `system`     `mmcblk0p21`   About 3 GB
   `cache`      `mmcblk0p22`   About 400 MB

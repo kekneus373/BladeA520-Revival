@@ -1,0 +1,27 @@
+Use the battery gauge and proximity values from the stock B12 device tree
+(2017-08-03). The tree carried the older March 2017 values.
+
+diff --git a/arch/arm/boot/dts/zte6737m_35g_n.dts b/arch/arm/boot/dts/zte6737m_35g_n.dts
+index 830ef00b..1fffed6d 100755
+--- a/arch/arm/boot/dts/zte6737m_35g_n.dts
++++ b/arch/arm/boot/dts/zte6737m_35g_n.dts
+@@ -935,7 +935,7 @@
+ 			ocv_board_compesate = <0x0>;
+ 			r_fg_board_base = <0x3e8>;
+ 			r_fg_board_slope = <0x3e8>;
+-			car_tune_value = <0x60>;
++			car_tune_value = <0x66>;
+ 			current_detect_r_fg = <0xa>;
+ 			minerroroffset = <0x3e8>;
+ 			fg_vbat_average_size = <0x12>;
+@@ -3232,8 +3232,8 @@
+ 		ps_threshold_high_def = <0xfa>;
+ 		ps_threshold_low_def = <0xc8>;
+ 		ps_power_on_max_ct = <0x3e8>;
+-		ps_3cm_delta = <0x37>;
+-		ps_5cm_delta = <0x21>;
++		ps_3cm_delta = <0x55>;
++		ps_5cm_delta = <0x32>;
+ 		is_batch_supported_ps = <0x0>;
+ 		is_batch_supported_als = <0x0>;
+ 	};

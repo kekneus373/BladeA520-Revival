@@ -128,11 +128,15 @@ proof that ZTE ran 64-bit.
   `drivers/misc/mediatek/accelerometer/n2dm-new`, written for the older sensor
   framework, so it needs porting to `sensors-1.0`.
 - [V] Its configured Mali driver is r18p0; the stock blob is r12p1. These
-  generally have to match [I].
-- [V] The TWRP config leaves the flash LED driver off
-  (`CONFIG_LEDS_LM3642 is not set`).
-- [V] The TWRP build enables `ANDROID_BINDER_IPC_32BIT`. Its Kconfig help says
-  this breaks newer userspace, so disable it for a modern ROM.
+  generally have to match [I]. The tree also contains r12p1, so this is a config
+  change; five r12p1 files differ from ZTE's copy.
+- [V] Not a gap (corrected): `CONFIG_LEDS_LM3642` is off in ZTE's own 3.18.35
+  config too. The flash is driven by `constant_flashlight`.
+- [V] The TWRP build enables `ANDROID_BINDER_IPC_32BIT`, and so does ZTE's
+  3.18.35 config. Keep it for tests under Nougat; disable it for Android 11.
+- [V] No Wi-Fi, Bluetooth, GPS or FM driver in the source, and the stock Nougat
+  libraries use display, sensor and alarm commands it rejects. See
+  [kernel-3.18.79-baseline.md](kernel-3.18.79-baseline.md).
 - [V] It has booted as a recovery. Modem, camera, audio, Wi-Fi and suspend
   under a full ROM are [U].
 
@@ -169,7 +173,9 @@ Each stage needs the owner's go-ahead. Flashing needs separate approval.
 2. **Rebuild 3.18.35 ARM32. Done 2027-01-01**, not booted. GCC 4.8/4.9 `arm-eabi`,
    `zte6737m_35g_n_defconfig`.
    *Pass:* clean build; DTB and symbols compared with stock.
-3. **Make 3.18.79 ROM-ready.** Port N2DM, add Mali r12p1, check charger, touch
+3. **Choose the ROM kernel.** Step 3A (2027-01-01) recommended 3.18.35 plus newer
+   Binder code, and the owner chose that route the same day. Superseded plan:
+   **make 3.18.79 ROM-ready.** Port N2DM, select Mali r12p1, check charger, touch
    and LTR559 settings. Keep the DTS and reserved memory as they are.
    *Pass:* clean build, explained DTB diff, image under 16 MiB.
 4. **Test that kernel with the current Nougat ROM.** This separates kernel

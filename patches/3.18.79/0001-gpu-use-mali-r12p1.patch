@@ -1,0 +1,44 @@
+Use Mali r12p1, the version of the stock graphics library, and ZTE's setting
+for the GPU hard reset at power off (disabled). As in ZTE's source, also comment
+out the two variables this leaves unused.
+
+diff --git a/arch/arm/configs/zte6737m_35g_n_defconfig b/arch/arm/configs/zte6737m_35g_n_defconfig
+index 3ee68899..e04f6409 100755
+--- a/arch/arm/configs/zte6737m_35g_n_defconfig
++++ b/arch/arm/configs/zte6737m_35g_n_defconfig
+@@ -219,7 +219,7 @@ CONFIG_MTK_CMDQ=y
+ CONFIG_MTK_FLASHLIGHT=y
+ CONFIG_CUSTOM_KERNEL_FLASHLIGHT="constant_flashlight"
+ CONFIG_MTK_GPU_SUPPORT=y
+-CONFIG_MTK_GPU_VERSION="mali midgard r18p0"
++CONFIG_MTK_GPU_VERSION="mali midgard r12p1"
+ CONFIG_MTK_GPU_COMMON_DVFS_SUPPORT=y
+ CONFIG_MTK_IMGSENSOR=y
+ CONFIG_MTK_EFUSE_DOWNGRADE=y
+diff --git a/drivers/misc/mediatek/gpu/gpu_mali/mali_midgard/mali-r12p1/drivers/gpu/arm/midgard/platform/mt6735/mtk_config_platform.c b/drivers/misc/mediatek/gpu/gpu_mali/mali_midgard/mali-r12p1/drivers/gpu/arm/midgard/platform/mt6735/mtk_config_platform.c
+index d2073174..91637e8f 100644
+--- a/drivers/misc/mediatek/gpu/gpu_mali/mali_midgard/mali-r12p1/drivers/gpu/arm/midgard/platform/mt6735/mtk_config_platform.c
++++ b/drivers/misc/mediatek/gpu/gpu_mali/mali_midgard/mali-r12p1/drivers/gpu/arm/midgard/platform/mt6735/mtk_config_platform.c
+@@ -59,7 +59,7 @@ void __iomem  *clk_mfgcfg_base_addr;
+ 
+ #include "ged_dvfs.h"
+ 
+-#define HARD_RESET_AT_POWER_OFF 1
++#define HARD_RESET_AT_POWER_OFF 0
+ 
+ #ifndef CONFIG_OF
+ static struct kbase_io_resources io_resources = {
+@@ -185,11 +185,11 @@ if (0x321 == code) {
+ 
+ static void pm_callback_power_off(struct kbase_device *kbdev)
+ {
+-	unsigned int uiCurrentFreqCount;
++	/* unsigned int uiCurrentFreqCount; */
+ 
+ 	volatile int polling_count = 100000;
+ 	volatile int i = 0;
+-	unsigned int code;
++	/* unsigned int code; */
+ 
+ 	struct mtk_config *config;
+ 
