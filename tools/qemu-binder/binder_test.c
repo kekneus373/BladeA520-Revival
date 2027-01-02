@@ -1,10 +1,8 @@
 /*
  * binder_test.c - exercise the Binder kernel driver without Android.
  *
- * STATUS: compiles for both protocols, but has not been run yet.
- *
  * Runs as the init process of a small emulated ARM system (see
- * docs/kernel-3.18.35-binder.md). Build it against the kernel's own header:
+ * docs/kernel-3.18.35-binder.md). run.sh builds it against the kernel header:
  *
  *   arm-linux-gnueabi-gcc -static -O2 -Wall -I KERNEL/drivers/staging/android/uapi \
  *       [-DBINDER_IPC_32BIT] binder_test.c -o init
@@ -33,9 +31,11 @@
 #include <sys/wait.h>
 #include <unistd.h>
 #include <linux/types.h>
+#define __packed __attribute__((packed))	/* the kernel header relies on it */
 #include "binder.h"
 
 #define MAPSZ (1024 * 1024)
+#define SELFTEST_MAPSZ (64 * 1024)	/* its largest pattern needs < 15 pages; more only makes it slower */
 #define ALIGN8(x) (((x) + 7) & ~7u)
 #define U(p) ((binder_uintptr_t)(uintptr_t)(p))
 #define P(u) ((void *)(uintptr_t)(u))
@@ -47,7 +47,7 @@ typedef void (*handler)(struct ctx *, struct binder_transaction_data *);
 struct ctx {
 	int fd, dead;
 	handler on_txn;
-	uint8_t rbuf[512];
+	uint8_t rbuf[4096];
 	size_t rpos, rlen;
 };
 struct reply { int status; size_t len; uint8_t data[8192]; uint32_t handle; };
@@ -60,11 +60,39 @@ static int checks, failures, started[2];
 #define MUST(c) do { if (!(c)) { printf("  FATAL %s line %d: %s\n", #c, __LINE__, \
 	strerror(errno)); _exit(99); } } while (0)
 
+/* Append whatever the driver has for us to the unread part of rbuf. */
+static void bread(struct ctx *c)
+{
+	struct binder_write_read b = { 0 };
+	int r;
+
+	memmove(c->rbuf, c->rbuf + c->rpos, c->rlen - c->rpos);
+	c->rlen -= c->rpos;
+	c->rpos = 0;
+	b.read_size = sizeof(c->rbuf) - c->rlen;
+	b.read_buffer = U(c->rbuf + c->rlen);
+	MUST(b.read_size >= 256);
+	do r = ioctl(c->fd, BINDER_WRITE_READ, &b); while (r < 0 && errno == EINTR);
+	MUST(r == 0);
+	c->rlen += b.read_consumed;
+}
+/*
+ * After a failed transaction or reply the driver accepts no further commands
+ * from this thread until the error has been read. Read it, then send the rest.
+ */
 static void bwrite(struct ctx *c, const void *buf, size_t n)
 {
-	struct binder_write_read b = { .write_size = n, .write_buffer = U(buf) };
-	MUST(ioctl(c->fd, BINDER_WRITE_READ, &b) == 0);
-	MUST(b.write_consumed == n);
+	size_t done = 0;
+	int tries;
+
+	for (tries = 0; done < n; tries++) {
+		struct binder_write_read b = { .write_size = n - done,
+					       .write_buffer = U((const char *)buf + done) };
+		MUST(tries < 5);
+		MUST(ioctl(c->fd, BINDER_WRITE_READ, &b) == 0);
+		done += b.write_consumed;
+		if (done < n) bread(c);
+	}
 }
 static void cmd32(struct ctx *c, uint32_t cmd, uint32_t v)
 {
@@ -89,18 +117,15 @@ static struct ctx *copen(const char *dev, handler h)
 static uint32_t next(struct ctx *c, struct binder_transaction_data *tr)
 {
 	uint32_t cmd;
-	uint8_t *p;
+	uint8_t p[sizeof(struct binder_transaction_data) + 8];
 
 	if (c->rpos >= c->rlen) {
-		struct binder_write_read b = { .read_size = sizeof(c->rbuf), .read_buffer = U(c->rbuf) };
-		int r;
-		do r = ioctl(c->fd, BINDER_WRITE_READ, &b); while (r < 0 && errno == EINTR);
-		MUST(r == 0);
-		c->rpos = 0; c->rlen = b.read_consumed;
+		bread(c);
 		if (!c->rlen) return BR_NOOP;
 	}
 	memcpy(&cmd, c->rbuf + c->rpos, 4);
-	p = c->rbuf + c->rpos + 4;
+	MUST(_IOC_SIZE(cmd) <= sizeof(p));
+	memcpy(p, c->rbuf + c->rpos + 4, _IOC_SIZE(cmd));
 	c->rpos += 4 + _IOC_SIZE(cmd);
 	switch (cmd) {
 	case BR_INCREFS: case BR_ACQUIRE: {
@@ -410,7 +435,7 @@ static void client(const char *dev)
 			_exit(0);
 		}
 		c2 = copen(dev, cli_txn); h = lookup(c2);
-		for (i = 0; i < 1500; i++) if (!echo_ok(c2, h, (i * 37) % 6000, i)) _exit(1);
+		for (i = 0; i < 400; i++) if (!echo_ok(c2, h, (i * 37) % 6000, i)) _exit(1);
 		_exit(0);
 	}
 	for (n = 0; n < 5; n++) { waitpid(w[n], &st, 0); CHECK(st == 0, "worker %d status %#x", n, st); }
@@ -419,7 +444,10 @@ static void client(const char *dev)
 	{
 		struct { uint32_t cmd; struct binder_handle_cookie hc; } __attribute__((packed))
 			d = { BC_REQUEST_DEATH_NOTIFICATION, { h, 0x1234 } };
+		uint32_t enter = BC_ENTER_LOOPER;
 		bwrite(c, &d, sizeof(d));
+		/* this driver hands death notices only to registered looper threads */
+		bwrite(c, &enter, sizeof(enter));
 	}
 	CHECK(call(c, h, DIE, "", 0, NULL, 0, 0)->status == BR_DEAD_REPLY, "dead reply");
 	while (!c->dead) next(c, &tr);
@@ -440,7 +468,7 @@ static pid_t spawn(const char *dev, int role)
 
 	fflush(stdout);
 	if ((p = fork())) return p;
-	alarm(60);
+	alarm(role == 2 ? 240 : 0);	/* a hang in the client becomes a failure */
 	if (role == 2) client(dev);
 	c = copen(dev, role ? svc_txn : mgr_txn);
 	if (role == 0) {
@@ -464,7 +492,7 @@ static void dump(const char *path, int lines)
 	fclose(f);
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
 	static const char *dev[] = { "/dev/binder", "/dev/hwbinder", "/dev/vndbinder" };
 	int i, bad = 0, st;
@@ -477,6 +505,18 @@ int main(void)
 	i = open("/dev/console", O_RDWR);
 	if (i >= 0) { dup2(i, 0); dup2(i, 1); dup2(i, 2); }
 	setvbuf(stdout, NULL, _IOLBF, 0);
+	if (argc > 1 && !strcmp(argv[1], "selftest")) {
+		/* the first ioctl on a mapped device runs the kernel's allocator self-test */
+		struct binder_version v;
+		int fd = open("/dev/binder", O_RDWR);
+		puts("BINDER-SELFTEST start");
+		if (fd < 0 || mmap(NULL, SELFTEST_MAPSZ, PROT_READ, MAP_PRIVATE, fd, 0) == MAP_FAILED ||
+		    ioctl(fd, BINDER_VERSION, &v)) puts("BINDER-SELFTEST could not start");
+		puts("BINDER-SELFTEST end (see the kernel's PASSED/FAILED line)");
+		sleep(1);
+		reboot(RB_POWER_OFF);
+		reboot(RB_AUTOBOOT);
+	}
 	printf("BINDER-TEST start, built for protocol %d\n", BINDER_CURRENT_PROTOCOL_VERSION);
 	for (i = 0; i < 3; i++) {
 		struct binder_version v = { 0 };

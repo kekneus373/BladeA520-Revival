@@ -175,7 +175,8 @@ Each stage needs the owner's go-ahead. Flashing needs separate approval.
    *Pass:* clean build; DTB and symbols compared with stock.
 3. **Choose the ROM kernel.** Step 3A (2027-01-01) recommended 3.18.35 plus newer
    Binder code, and the owner chose that route the same day. Step 3B built it
-   (2027-01-01); the new Binder is not yet run, see
+   (2027-01-01); the new Binder passes its emulator tests but has not run on
+   the phone, see
    [kernel-3.18.35-binder.md](kernel-3.18.35-binder.md). Superseded plan:
    **make 3.18.79 ROM-ready.** Port N2DM, select Mali r12p1, check charger, touch
    and LTR559 settings. Keep the DTS and reserved memory as they are.

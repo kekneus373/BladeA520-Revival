@@ -2,7 +2,7 @@
 
 Step 3B, 2027-01-01. Binder is the kernel driver that Android apps and services use to talk to each other.
 
-**Status: three kernels build and pass the static checks. The new Binder has never been run, in an emulator or on the phone.**
+**Status: three kernels build and pass the static checks. The new Binder works in an emulator, with both protocols. Nothing has been run on the phone.**
 
 ## Result
 
@@ -45,17 +45,44 @@ Stock is 6,595,991 bytes. With the 2 MB ramdisk, each fits the 16 MiB boot parti
 
 Function size is an indicator, not proof of identical code. `check_ioctls.py` cannot see a structure that changed without changing size.
 
-## Emulator test: not possible with config changes alone
+## Emulator test
 
-[`tools/binder_test.c`](../tools/binder_test.c) covers calls, callbacks, file descriptors, scatter-gather buffers, one-way calls, killed clients, dead services and parallel callers. It compiles for both protocols but **has not been run**.
+[`tools/qemu-binder/run.sh`](../tools/qemu-binder/run.sh) builds the same source for QEMU's `vexpress-a9` board (ARMv7, 4 cores) and runs [`binder_test.c`](../tools/qemu-binder/binder_test.c) as the only program.
 
-The source compiles for QEMU's `vexpress-a9` board, with two options of the phone config passed on the command line. It does not link. ZTE and MediaTek call these board-only symbols directly from generic code:
+| Test | 32-bit protocol (7) | 64-bit protocol (8) |
+|---|---|---|
+| `binder`, `hwbinder`, `vndbinder`: 49 checks each | all pass | all pass |
+| Kernel warnings, with lock and memory checking on | none | none |
+| Binder objects left after all processes ended | none | none |
+| Driver's own allocator self-test | passed | passed |
 
-`aee_excp_regs`, `aee_stop_nested_panic`, `aee_kernel_warning_api`, `ddr_density`, `get_devinfo_with_index`, `rtc_read_pwron_alarm`, `sec_schip_enabled`, `strobe_turnonoff`
+The self-test tries 750,000 combinations of buffer sizes and release orders. It ran without lock and memory checking, which would make it far too slow. It takes about 10 minutes.
 
-A small file with dummy versions, used only for the emulator, might be enough. That is untested.
+The checks cover calls up to 8,000 bytes, callbacks, passing file descriptors, scatter-gather buffers with descriptor arrays (this uses the casts fixed in patch 0005), malformed requests, 200 one-way calls, clients killed in the middle of a call, threads that exit while being polled, four parallel callers while kernel caches are dropped, and the death of a service.
+
+```sh
+tools/qemu-binder/run.sh /workspace/A520_kernel-3.18.35-dev 7 functional   # or 8, or selftest
+```
+
+### Limits
+
+- The emulated board has a Cortex-A9 and none of the phone's hardware. This tests the Binder code, not whether the kernel boots on the phone.
+- The emulator kernel has a different configuration from the phone kernels, including SELinux, which is off. The Binder security hooks and Android 11's security-context feature were not tested.
+- No Android library was involved. The test program talks to the driver directly.
+
+### Dummy symbols
+
+ZTE and MediaTek call board-only code from generic kernel files, so the source does not link for another board. [`stubs.c`](../tools/qemu-binder/stubs.c) supplies ten dummies. They are linked only into the emulator kernel; the kernel source and the phone kernels do not contain them.
+
+Two of the ten, `met_show_clk_tree` and `mrdump_rsvmem`, are weak symbols. The linker does not report those as missing but replaces the call with a `nop`. In `__clk_disable()` that made the kernel crash while starting. The phone kernels do not contain that function, and their list of missing weak symbols is the same with and without the new Binder.
 
 `CONFIG_DEBUG_PAGEALLOC` does not compile in ZTE's source, with or without these patches.
+
+## Behaviour change: death notices
+
+Binder can tell a program when a service it uses has died. ZTE's driver gives that notice to any thread that reads from Binder. The new driver gives it only to threads registered as Binder workers (`BC_ENTER_LOOPER` or `BC_REGISTER_LOOPER`).
+
+Android's normal Binder thread pool registers its threads, so this is expected to be harmless. It has not been checked against RR or the vendor programs. Look here first if a program on RR stops noticing that a service has restarted.
 
 ## What else Android 11 needs (input for step 3C)
 
@@ -77,7 +104,7 @@ Which of these Android 11 really needs in order to start on this phone is **unre
 ## Still unknown
 
 - Whether any of the three kernels boots on the phone.
-- Whether the new Binder works, including with RR.
+- Whether the new Binder works with RR and the vendor programs.
 - Whether losing MediaTek's Binder priority code affects audio or smoothness.
 
 ## Rebuild
